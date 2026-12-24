@@ -20,7 +20,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none
 #now{position:fixed;transform:translate(-50%,0) scale(.6);opacity:0;padding:.05em .7em;border-radius:99px;background:var(--gold);color:var(--red);font-size:1.5em;white-space:nowrap;pointer-events:none;transition:opacity .08s,transform .12s;box-shadow:0 3px 0 #141b4d99}
 #now.on{opacity:1;transform:translate(-50%,0) scale(1)}
 #pops{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-#pops.warm{opacity:.01}
+/* 準備中だけ: ほぼ透明にして、初めて描く手間を先に済ませる */
+#pops.warm,#hud.warm,#now.warm{opacity:.01}#hud.warm svg,#now.warm{transition:none}#now.warm{left:50%;top:30%;transform:translate(-50%,0)}
 .pop{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:1.6em;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:pop .95s ease-out forwards}
 .pop.streak{font-size:1.85em;color:var(--gold)}.pop.gold{font-size:1.95em;color:var(--gold);-webkit-text-stroke-color:var(--red)}.pop.miss{font-size:1.6em;-webkit-text-stroke-color:#4a5fae}
 .pop small{font-size:.6em;margin-left:.4em;color:var(--cream)}

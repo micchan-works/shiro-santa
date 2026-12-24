@@ -764,7 +764,7 @@ const tris = root => meshesOf(root).reduce((a, m) => a + (m.visible ? m.geometry
 async function warmup() {
   const t0 = performance.now(), frame = () => new Promise(requestAnimationFrame), real = sim, px4 = new Uint8Array(4), gl = r.getContext(); let done = 0;
   const kinds = Object.keys(CONFIG.houses), sizes = ['wide', 'normal', 'slim'], used = [...new Set(Object.values(FACE))], total = PALS.length + used.length + 6, tick = (n = 1) => say('じゅんび中…', 0.65 + 0.35 * Math.min(1, (done += n) / total));
-  const stage = createSim(() => 0.5); stage.houses.length = 0; stage.last = makeHouse('low', 'wide', 4, 0, 1e6); stage.houses.push(stage.last);
+  const stage = createSim(() => 0.5); stage.houses.length = 0; stage.last = makeHouse('low', 'wide', 4, 0, 1e6); stage.houses.push(stage.last); stage.hearts--;
   const backstage = f => { sim = stage; mode = 'play'; try { f(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px4); } finally { sim = real; mode = 'loading'; faceT = 0; clearWorld(); cut = true; draw(0); } };
   // 1. 家(3種×配色)、煙突(3種×金)、飾り、プレゼント。形を作って一度描き、GPUへ送っておく
   for (let i = 0; i < PALS.length; i++) { for (const k of kinds) houseParts(k, i); await frame(); tick(); }
@@ -773,14 +773,15 @@ async function warmup() {
   // 2. 音
   await Snd.warm(); tick();
   // 3. 演出: 落とす、命中、金、外れ、ゲームオーバー(表示・粒・音の処理・窓の枠)
-  prepareThin(hero.root); $('#pops').classList.add('warm');
-  backstage(() => { const h = Object.assign(makeHouse('mid', 'normal', 4.5, 0, 6), { look: 1 }), g = { id: 0, x: 3, y: 6, vx: 6, vy: -3, t: 0.4 }; stage.houses.unshift(h); draw(0); stage.ev.push({ type: 'drop', g }); events(); draw(0.016); stage.ev.push({ type: 'hit', g, h, dx: 0.6, pt: 100, mul: 2, combo: 2 }, { type: 'drop', g: { ...g } }); events(); stage.ev.push({ type: 'miss', g: { ...g }, why: 'rim' }, { type: 'over' }); events(); $('#now').classList.add('on'); hud(); draw(0.016); draw(0.016); stage.houses.shift(); }); await frame(); await frame(); tick();
+  //    画面の部品(減ったハート、「いま！」)も、ブラウザが初めて描くときに時間がかかるので、ほぼ透明にして先に描かせておく
+  const parts = [$('#pops'), $('#hud'), $('#now')]; prepareThin(hero.root); for (const e of parts) e.classList.add('warm'); $('#hud').style.visibility = '';
+  backstage(() => { const h = Object.assign(makeHouse('mid', 'normal', 4.5, 0, 6), { look: 1 }), g = { id: 0, x: 3, y: 6, vx: 6, vy: -3, t: 0.4 }; stage.houses.unshift(h); draw(0); stage.ev.push({ type: 'drop', g }); events(); draw(0.016); stage.ev.push({ type: 'hit', g, h, dx: 0.6, pt: 100, mul: 2, combo: 2 }, { type: 'drop', g: { ...g } }); events(); stage.ev.push({ type: 'miss', g: { ...g }, why: 'rim' }, { type: 'over' }); events(); hud(); draw(0.016); draw(0.016); stage.houses.shift(); }); await frame(); await frame(); tick();
   // 4. 自動軽量化で使う「毛を減らした体」
   backstage(() => { thin(true); draw(0); thin(false); }); await frame(); tick();
   // 5. 使う表情すべてを、本体とウィンドウの両方で
   for (const id of used) { backstage(() => { for (const s of [hero, bust]) { s.set(id); s.update(0.5, 0.06); s.update(0.5, 1); } r.clear(); r.render(scene, cam); r.setRenderTarget(rt); r.clear(); r.render(fScene, fCam); r.setRenderTarget(null); }); await frame(); tick(); }
   // 後片づけ
-  clearWorld(); $('#pops').classList.remove('warm'); $('#now').classList.remove('on'); clearTimeout(frameFx.t); $('#face').className = ''; react = { id: '', until: 0 }; after = null; shake = lift.y = lift.v = hop.y = hop.v = 0; guide.a = 0; lastS = -1; qN = qT = 0; cut = true;
+  clearWorld(); for (const e of parts) e.classList.remove('warm'); $('#hud').style.visibility = 'hidden'; clearTimeout(frameFx.t); $('#face').className = ''; react = { id: '', until: 0 }; after = null; shake = lift.y = lift.v = hop.y = hop.v = 0; guide.a = 0; lastS = -1; qN = qT = 0; cut = true;
   for (const s of [hero, bust]) { s.set(FACE.run); s.update(0.5, 1); } heartsUI(); await frame(); tick(9); stats.warmMs = performance.now() - t0;
 }
 resize(); r.setAnimationLoop(loop);
